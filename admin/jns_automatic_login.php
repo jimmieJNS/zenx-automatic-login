@@ -7,6 +7,8 @@ JnsAutomaticLoginManager::ensureSchema();
 $t = JnsAutomaticLoginManager::table();
 $e = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 $tokenField = '<input type="hidden" name="securityToken" value="' . $e($_SESSION['securityToken'] ?? '') . '">';
+$boolKeys = ['ZENX_AUTOLOGIN_ENABLED', 'ZENX_AUTOLOGIN_CHECKED_DEFAULT',
+    'ZENX_AUTOLOGIN_SHOW_CREATE_ACCOUNT', 'ZENX_AUTOLOGIN_REQUIRE_PASSWORD_CHECKOUT'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals((string)($_SESSION['securityToken'] ?? ''), (string)($_POST['securityToken'] ?? ''))) {
@@ -16,12 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['jns_al_action'] ?? '');
     if ($action === 'settings') {
         foreach (array_keys(JnsAutomaticLoginManager::defaults()) as $key) {
+            // Checkbox settings submit nothing when unchecked: absent = 0.
+            if (in_array($key, $boolKeys, true)) {
+                JnsAutomaticLoginManager::saveSetting($key, ($_POST[$key] ?? '') === '1' ? '1' : '0');
+                continue;
+            }
             if (isset($_POST[$key])) {
                 $value = trim((string)$_POST[$key]);
-                if (in_array($key, ['ZENX_AUTOLOGIN_ENABLED', 'ZENX_AUTOLOGIN_CHECKED_DEFAULT',
-                    'ZENX_AUTOLOGIN_SHOW_CREATE_ACCOUNT', 'ZENX_AUTOLOGIN_REQUIRE_PASSWORD_CHECKOUT'], true)) {
-                    $value = $value === '1' ? '1' : '0';
-                }
                 if ($key === 'ZENX_AUTOLOGIN_DAYS') {
                     $value = (string)max(1, min(365, (int)$value ?: 30));
                 }
@@ -57,14 +60,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     zen_redirect(zen_href_link(FILENAME_JNS_AUTOMATIC_LOGIN));
 }
 
-$labels = [
-    'ZENX_AUTOLOGIN_ENABLED' => 'Automatic login enabled (1/0)',
-    'ZENX_AUTOLOGIN_DAYS' => 'Remember-me days (1-365)',
-    'ZENX_AUTOLOGIN_CHECKED_DEFAULT' => 'Checkbox checked by default (1/0)',
-    'ZENX_AUTOLOGIN_SHOW_CREATE_ACCOUNT' => 'Show checkbox on create account (1/0)',
-    'ZENX_AUTOLOGIN_MAX_TOKENS' => 'Max remembered devices per customer',
-    'ZENX_AUTOLOGIN_REQUIRE_PASSWORD_CHECKOUT' => 'Require password before checkout if auto-logged in (1/0)',
-    'ZENX_AUTOLOGIN_COOKIE_NAME' => 'Cookie name',
+$checkboxes = [
+    'ZENX_AUTOLOGIN_ENABLED' => ['Automatic login enabled',
+        'Master switch. Off stops every remembered cookie immediately; tokens are kept.'],
+    'ZENX_AUTOLOGIN_CHECKED_DEFAULT' => ['"Remember me" checkbox checked by default',
+        'Off is safer: customers opt in on purpose.'],
+    'ZENX_AUTOLOGIN_SHOW_CREATE_ACCOUNT' => ['Show checkbox on create account',
+        'New customers can remember their first device right away.'],
+    'ZENX_AUTOLOGIN_REQUIRE_PASSWORD_CHECKOUT' => ['Require password before checkout if auto-logged in',
+        'Step-up check before an auto-logged-in session can check out.'],
 ];
 $active = $db->Execute("SELECT COUNT(*) AS c, COUNT(DISTINCT customers_id) AS customers FROM $t WHERE expires_at >= NOW()");
 $rows = $db->Execute(
@@ -74,51 +78,101 @@ $rows = $db->Execute(
     . " WHERE tok.expires_at >= NOW()"
     . " ORDER BY COALESCE(tok.last_used_at, tok.created_at) DESC LIMIT 200"
 );
+$deviceCount = (int)$active->fields['c'];
+$customerCount = (int)$active->fields['customers'];
+$enabled = JnsAutomaticLoginManager::setting('ZENX_AUTOLOGIN_ENABLED') === '1';
 ?>
 <!doctype html>
 <html <?php echo HTML_PARAMS; ?>>
 <head>
 <meta charset="<?php echo CHARSET; ?>">
-<title>Automatic Login</title>
-<link rel="stylesheet" href="includes/stylesheet.css">
+<title>zenX Automatic Login</title>
+<?php require DIR_WS_INCLUDES . 'admin_html_head.php'; ?>
+<style>
+.zenx-autologin-admin{padding:18px 22px 28px}
+.zenx-autologin-admin h1{color:var(--zenx-primary,#1b3a5c);font-weight:700;margin-top:0}
+body.zenx-admin-skin.zenx-dark .zenx-autologin-admin h1{color:#fff}
+.zenx-autologin-admin .card{background:#fff;border:1px solid #e1e8f0;border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+body.zenx-admin-skin.zenx-dark .zenx-autologin-admin .card{background:#1e242e;border-color:#333c48;color:#dde3ea}
+.zenx-autologin-admin .card h3{margin-top:0}
+.zenx-autologin-admin .stats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 2px}
+.zenx-autologin-admin .stat{border:1px solid #e1e8f0;border-radius:8px;padding:8px 14px;font-size:13px}
+body.zenx-admin-skin.zenx-dark .zenx-autologin-admin .stat{border-color:#333c48;background:#232b36}
+.zenx-autologin-admin .stat strong{font-size:18px;display:block;line-height:1.2}
+.zenx-autologin-admin .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 18px}
+.zenx-autologin-admin label{display:block;margin:10px 0 4px;font-weight:600}
+.zenx-autologin-admin label.check{font-weight:600;margin:12px 0 2px}
+.zenx-autologin-admin .hint{font-size:12px;opacity:.75;margin:2px 0 0 22px}
+.zenx-autologin-admin .form-control{width:100%;max-width:280px}
+body.zenx-admin-skin.zenx-dark .zenx-autologin-admin .form-control{background:#232b36;color:#dde3ea;border-color:#3a4452}
+.zenx-autologin-admin .table>tbody>tr>td{vertical-align:middle;padding:8px 12px}
+.zenx-autologin-admin .actions{white-space:nowrap;text-align:right}
+.zenx-autologin-admin .actions .btn{min-height:34px;padding:6px 12px;margin-left:4px}
+.zenx-autologin-admin .toolbar{margin:0 0 12px}
+.zenx-autologin-admin .toolbar form{display:inline-block;margin-right:6px}
+.zenx-autologin-admin .empty{padding:18px 4px;opacity:.8}
+</style>
 </head>
 <body>
 <?php require DIR_WS_INCLUDES . 'header.php'; ?>
-<div class="container-fluid">
-<h1>Automatic Login</h1>
+<div class="container-fluid zenx-autologin-admin">
+<h1>zenX Automatic Login</h1>
 <p>Secure remember-me: the cookie holds a random token, never a password or
 password hash. Tokens rotate on every automatic login, die on logoff,
 password change and expiry, and a replayed old token signs out all of that
 customer's devices.</p>
-<p><strong><?php echo (int)$active->fields['c']; ?></strong> active remembered
-device(s) for <strong><?php echo (int)$active->fields['customers']; ?></strong> customer(s).</p>
+<div class="stats">
+<div class="stat"><strong><?php echo $deviceCount; ?></strong> active remembered device(s)</div>
+<div class="stat"><strong><?php echo $customerCount; ?></strong> customer(s)</div>
+<div class="stat"><strong><?php echo $enabled ? 'On' : 'Off'; ?></strong> automatic login</div>
+</div>
 
-<h2>Settings</h2>
-<form method="post">
+<div class="card"><h3>Settings</h3>
+<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_AUTOMATIC_LOGIN); ?>">
 <?php echo $tokenField; ?>
 <input type="hidden" name="jns_al_action" value="settings">
-<table class="table">
-<?php foreach ($labels as $key => $label) { ?>
-<tr><td style="width:45%"><?php echo $e($label); ?></td>
-<td><input type="text" name="<?php echo $e($key); ?>"
- value="<?php echo $e(JnsAutomaticLoginManager::setting($key)); ?>"></td></tr>
+<div class="grid">
+<div>
+<?php foreach ($checkboxes as $key => [$label, $hint]) { ?>
+<label class="check"><input type="checkbox" name="<?php echo $e($key); ?>" value="1"<?php
+    echo JnsAutomaticLoginManager::setting($key) === '1' ? ' checked' : ''; ?>>
+<?php echo $e($label); ?></label>
+<p class="hint"><?php echo $e($hint); ?></p>
 <?php } ?>
-</table>
-<button type="submit" class="btn btn-primary">Save settings</button>
-</form>
+</div>
+<div>
+<label for="al-days">Remember-me days (1-365)</label>
+<input class="form-control" type="number" id="al-days" name="ZENX_AUTOLOGIN_DAYS"
+ min="1" max="365" value="<?php echo $e(JnsAutomaticLoginManager::setting('ZENX_AUTOLOGIN_DAYS')); ?>">
+<label for="al-max">Max remembered devices per customer</label>
+<input class="form-control" type="number" id="al-max" name="ZENX_AUTOLOGIN_MAX_TOKENS"
+ min="1" max="50" value="<?php echo $e(JnsAutomaticLoginManager::setting('ZENX_AUTOLOGIN_MAX_TOKENS')); ?>">
+<label for="al-cookie">Cookie name</label>
+<input class="form-control" type="text" id="al-cookie" name="ZENX_AUTOLOGIN_COOKIE_NAME"
+ value="<?php echo $e(JnsAutomaticLoginManager::setting('ZENX_AUTOLOGIN_COOKIE_NAME')); ?>">
+</div>
+</div>
+<p style="margin-top:14px"><button type="submit" class="btn btn-primary">Save settings</button></p>
+</form></div>
 
-<h2>Remembered devices</h2>
-<form method="post" style="display:inline"><?php echo $tokenField; ?>
+<div class="card"><h3>Remembered devices (<?php echo $deviceCount; ?>)</h3>
+<div class="toolbar">
+<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_AUTOMATIC_LOGIN); ?>"><?php echo $tokenField; ?>
 <input type="hidden" name="jns_al_action" value="purge_expired">
-<button type="submit">Purge expired</button></form>
-<form method="post" style="display:inline"
+<button type="submit" class="btn btn-default">Purge expired</button></form>
+<form method="post" action="<?php echo zen_href_link(FILENAME_JNS_AUTOMATIC_LOGIN); ?>"
  onsubmit="return confirm('Sign out ALL remembered devices store-wide?');">
 <?php echo $tokenField; ?>
 <input type="hidden" name="jns_al_action" value="revoke_all">
-<button type="submit">Sign out all devices</button></form>
-
-<table class="table table-striped">
-<thead><tr><th>Customer</th><th>Added</th><th>Last used</th><th>Expires</th><th>IP</th><th>Actions</th></tr></thead>
+<button type="submit" class="btn btn-danger">Sign out all devices</button></form>
+</div>
+<?php if ($deviceCount === 0) { ?>
+<p class="empty">No remembered devices yet. When a customer logs in with
+"Remember me on this device" checked, their device shows up here.</p>
+<?php } else { ?>
+<div class="table-responsive">
+<table class="table table-striped table-hover">
+<thead><tr><th>Customer</th><th>Added</th><th>Last used</th><th>Expires</th><th>IP</th><th class="text-right">Actions</th></tr></thead>
 <tbody>
 <?php while (!$rows->EOF) { $r = $rows->fields; ?>
 <tr>
@@ -128,19 +182,23 @@ device(s) for <strong><?php echo (int)$active->fields['customers']; ?></strong> 
 <td><?php echo $e($r['last_used_at'] ?? '—'); ?></td>
 <td><?php echo $e($r['expires_at']); ?></td>
 <td><?php echo $e($r['ip_address']); ?></td>
-<td>
-<form method="post" style="display:inline"><?php echo $tokenField; ?>
+<td class="actions">
+<form method="post" style="display:inline" action="<?php echo zen_href_link(FILENAME_JNS_AUTOMATIC_LOGIN); ?>"><?php echo $tokenField; ?>
 <input type="hidden" name="jns_al_action" value="revoke_one">
 <input type="hidden" name="id" value="<?php echo (int)$r['token_id']; ?>">
-<button type="submit">Sign out device</button></form>
-<form method="post" style="display:inline"><?php echo $tokenField; ?>
+<button type="submit" class="btn btn-default">Sign out device</button></form>
+<form method="post" style="display:inline" action="<?php echo zen_href_link(FILENAME_JNS_AUTOMATIC_LOGIN); ?>"><?php echo $tokenField; ?>
 <input type="hidden" name="jns_al_action" value="revoke_customer">
 <input type="hidden" name="customers_id" value="<?php echo (int)$r['customers_id']; ?>">
-<button type="submit">Sign out customer</button></form>
+<button type="submit" class="btn btn-default">Sign out customer</button></form>
 </td></tr>
 <?php $rows->MoveNext(); } ?>
 </tbody></table>
 </div>
+<?php } ?>
+</div>
+</div>
 <?php require DIR_WS_INCLUDES . 'footer.php'; ?>
 </body>
 </html>
+<?php require DIR_WS_INCLUDES . 'application_bottom.php'; ?>
