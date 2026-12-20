@@ -8,6 +8,6 @@
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
-require_once dirname(__DIR__) . '/classes/JnsAutomaticLoginManager.php';
-JnsAutomaticLoginManager::attemptAutoLogin();
-JnsAutomaticLoginManager::enforceStepUp();
+require_once dirname(__DIR__) . '/classes/ZenxAutomaticLoginManager.php';
+ZenxAutomaticLoginManager::attemptAutoLogin();
+ZenxAutomaticLoginManager::enforceStepUp();

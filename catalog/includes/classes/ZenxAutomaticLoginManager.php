@@ -13,7 +13,7 @@
  *
  * @license GPL-2.0
  */
-class JnsAutomaticLoginManager
+class ZenxAutomaticLoginManager
 {
     public const COOKIE_DEFAULT = 'zenx_remember';
 
@@ -385,4 +385,10 @@ class JnsAutomaticLoginManager
         $_SESSION['zenx_autologin_return'] = $page;
         zen_redirect(zen_href_link('zenx_automatic_login', 'action=confirm', 'SSL'));
     }
+}
+
+// Legacy class-name alias so companion plugins/templates that
+// still reference the pre-rename name keep working.
+if (!class_exists('JnsAutomaticLoginManager', false)) {
+    class_alias('ZenxAutomaticLoginManager', 'JnsAutomaticLoginManager');
 }

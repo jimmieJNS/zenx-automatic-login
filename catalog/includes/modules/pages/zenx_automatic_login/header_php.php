@@ -6,13 +6,13 @@
  */
 $zco_notifier->notify('NOTIFY_HEADER_START_ZENX_AUTOMATIC_LOGIN');
 require DIR_WS_MODULES . zen_get_module_directory('require_languages.php');
-require_once dirname(__DIR__, 3) . '/classes/JnsAutomaticLoginManager.php';
+require_once dirname(__DIR__, 3) . '/classes/ZenxAutomaticLoginManager.php';
 
 if (!zen_is_logged_in() || zen_in_guest_checkout()) {
     $_SESSION['navigation']->set_snapshot();
     zen_redirect(zen_href_link(FILENAME_LOGIN, '', 'SSL'));
 }
-JnsAutomaticLoginManager::ensureSchema();
+ZenxAutomaticLoginManager::ensureSchema();
 $zenxAutologinAction = (string)($_REQUEST['action'] ?? '');
 $zenxAutologinError = '';
 
@@ -20,15 +20,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals((string)($_SESSION['securityToken'] ?? ''), (string)($_POST['securityToken'] ?? ''))) {
         $zenxAutologinError = 'Security token mismatch. Please try again.';
     } elseif ($zenxAutologinAction === 'revoke_all') {
-        JnsAutomaticLoginManager::revokeAllForCustomer((int)$_SESSION['customer_id']);
-        JnsAutomaticLoginManager::clearCookie();
+        ZenxAutomaticLoginManager::revokeAllForCustomer((int)$_SESSION['customer_id']);
+        ZenxAutomaticLoginManager::clearCookie();
         unset($_SESSION['zenx_autologin_device']);
         $messageStack->add_session('header', 'All remembered devices have been signed out.', 'success');
         zen_redirect(zen_href_link('zenx_automatic_login', '', 'SSL'));
     } elseif ($zenxAutologinAction === 'revoke_one') {
         $tokenId = (int)($_POST['token_id'] ?? 0);
         if ($tokenId > 0) {
-            $db->Execute("DELETE FROM " . JnsAutomaticLoginManager::table()
+            $db->Execute("DELETE FROM " . ZenxAutomaticLoginManager::table()
                 . " WHERE token_id = " . $tokenId
                 . " AND customers_id = " . (int)$_SESSION['customer_id']);
         }
@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $zenxAutologinTokens = [];
 $rs = $db->Execute("SELECT token_id, selector, created_at, last_used_at, expires_at, ip_address"
-    . " FROM " . JnsAutomaticLoginManager::table()
+    . " FROM " . ZenxAutomaticLoginManager::table()
     . " WHERE customers_id = " . (int)$_SESSION['customer_id']
     . " AND expires_at >= NOW() ORDER BY COALESCE(last_used_at, created_at) DESC");
 while (!$rs->EOF) {

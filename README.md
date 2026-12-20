@@ -1,4 +1,4 @@
-# zenX Automatic Login v1.0.0
+# zenX Automatic Login v1.0.1
 
 Secure "remember me" automatic login for Zen Cart 2.2.x. Encapsulated,
 no core edits, no template edits.
@@ -37,7 +37,7 @@ never puts a password or password hash in a cookie:
 - Optional step-up: require the password again before checkout or a
   password change when the session came from automatic login
   (off by default).
-- Admin: **Configuration > Automatic Login** — enable/disable, days,
+- Admin: **Configuration > zenX Automatic Login** — enable/disable, days,
   checkbox defaults, device cap, step-up toggle, cookie name, plus a
   remembered-device list with per-device / per-customer / store-wide
   sign-out and expired-token purge.
@@ -50,10 +50,10 @@ unchecked forgets that device.
 
 ## Install
 
-1. Copy `JnsAutomaticLogin` into `zc_plugins/` so the plugin lives at
-   `zc_plugins/JnsAutomaticLogin/v1.0.0/`.
+1. Copy `ZenxAutomaticLogin` into `zc_plugins/` so the plugin lives at
+   `zc_plugins/ZenxAutomaticLogin/v1.0.1/`.
 2. Admin > Modules > Plugin Manager > install **zenX Automatic Login**.
-3. Configuration > Automatic Login: confirm the settings (enabled,
+3. Configuration > zenX Automatic Login: confirm the settings (enabled,
    30 days by default).
 4. Test: log in with "Remember me" checked, close the browser (or delete
    only the session cookie), revisit the store — you should be logged in.
@@ -64,7 +64,7 @@ Requires Zen Cart 2.2.0–2.2.2, PHP 8.2+. HTTPS is strongly recommended
 
 ## Upgrade
 
-Copy the new `JnsAutomaticLogin` folder over `zc_plugins/JnsAutomaticLogin/`,
+Copy the new `ZenxAutomaticLogin` folder over `zc_plugins/ZenxAutomaticLogin/`,
 then Plugin Manager > Upgrade when prompted. Schema and settings creation
 is idempotent: the token table and the `ZENX_AUTOLOGIN_*` configuration
 keys (under the "zenX Automatic Login" configuration group) are created
@@ -84,7 +84,7 @@ DELETE FROM <prefix>configuration WHERE configuration_key LIKE 'ZENX_AUTOLOGIN_%
 DELETE FROM <prefix>configuration_group WHERE configuration_group_title = 'zenX Automatic Login';
 ```
 
-Then delete `zc_plugins/JnsAutomaticLogin`.
+Then delete `zc_plugins/ZenxAutomaticLogin`.
 
 ## External services
 
@@ -93,3 +93,7 @@ Tokens, IP addresses and user-agent hashes are stored only in your own
 store database.
 
 GPL-2.0. Original zenX implementation.
+
+## Upgrading from v1.0.0 or earlier (plugin renamed in v1.0.1)
+
+Copy the `ZenxAutomaticLogin` folder into `zc_plugins/`, then install **zenX Automatic Login** v1.0.1 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.1 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.

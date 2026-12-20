@@ -9,5 +9,5 @@ if (!defined('IS_ADMIN_FLAG')) {
 }
 $autoLoadConfig[132][] = [
     'autoType' => 'init_script',
-    'loadFile' => 'init_jns_automatic_login.php',
+    'loadFile' => 'init_zenx_automatic_login.php',
 ];

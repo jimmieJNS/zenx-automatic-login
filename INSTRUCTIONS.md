@@ -2,10 +2,10 @@
 
 ## Install
 
-1. Copy `JnsAutomaticLogin` into `zc_plugins/` so the plugin lives at
-   `zc_plugins/JnsAutomaticLogin/v1.0.0/`.
+1. Copy `ZenxAutomaticLogin` into `zc_plugins/` so the plugin lives at
+   `zc_plugins/ZenxAutomaticLogin/v1.0.1/`.
 2. Admin > Modules > Plugin Manager > install **zenX Automatic Login**.
-3. Configuration > Automatic Login: set enabled, remember-me days
+3. Configuration > zenX Automatic Login: set enabled, remember-me days
    (default 30), whether the checkbox starts checked (default: no),
    whether it shows on create account, the per-customer device cap,
    and the optional password-before-checkout step-up.
@@ -18,7 +18,7 @@
 - Customers sign out individual remembered devices from My Account >
   "Remembered devices / automatic login".
 - Admins sign out a device, a customer, or every device store-wide from
-  Configuration > Automatic Login.
+  Configuration > zenX Automatic Login.
 - Changing a customer's password signs out all of their devices.
 - To disable automatic login store-wide without uninstalling, set
   "Automatic login enabled" to 0. Existing cookies stop working
@@ -26,7 +26,7 @@
 
 ## Upgrade
 
-Copy the new `JnsAutomaticLogin` folder over `zc_plugins/JnsAutomaticLogin/`,
+Copy the new `ZenxAutomaticLogin` folder over `zc_plugins/ZenxAutomaticLogin/`,
 then Plugin Manager > Upgrade when prompted. Tokens and settings are
 preserved (schema/settings creation is idempotent).
 
@@ -36,8 +36,12 @@ Plugin Manager > uninstall removes the menu entry and settings and keeps
 the token table. For a complete purge run the SQL in README.md
 (drop `<prefix>zenx_remember_tokens`, delete `ZENX_AUTOLOGIN_%`
 configuration keys and the "zenX Automatic Login" configuration group),
-then delete `zc_plugins/JnsAutomaticLogin`.
+then delete `zc_plugins/ZenxAutomaticLogin`.
 
 ## External services
 
 None — no outbound calls, no third-party services.
+
+## Upgrading from v1.0.0 or earlier (plugin renamed in v1.0.1)
+
+Copy the `ZenxAutomaticLogin` folder into `zc_plugins/`, then install **zenX Automatic Login** v1.0.1 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.1 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.

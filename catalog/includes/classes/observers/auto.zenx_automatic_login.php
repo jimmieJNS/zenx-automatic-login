@@ -4,7 +4,7 @@
  * issue on password login / account creation, revoke on logoff.
  * @license GPL-2.0
  */
-class zcObserverJnsAutomaticLogin extends base
+class zcObserverZenxAutomaticLogin extends base
 {
     public function __construct()
     {
@@ -18,12 +18,12 @@ class zcObserverJnsAutomaticLogin extends base
 
     private function manager(): ?string
     {
-        $file = dirname(__DIR__) . '/JnsAutomaticLoginManager.php';
+        $file = dirname(__DIR__) . '/ZenxAutomaticLoginManager.php';
         if (!file_exists($file)) {
             return null;
         }
         require_once $file;
-        return 'JnsAutomaticLoginManager';
+        return 'ZenxAutomaticLoginManager';
     }
 
     public function updateNotifyLoginSuccess(&$class, $eventID, $paramsArray = [])
@@ -120,4 +120,10 @@ class zcObserverJnsAutomaticLogin extends base
             . 'if(btn&&btn.parentNode){btn.parentNode.insertBefore(node,btn);}else{f.appendChild(node);}'
             . '});})();</script>' . "\n";
     }
+}
+
+// Legacy class-name alias so companion plugins/templates that
+// still reference the pre-rename name keep working.
+if (!class_exists('zcObserverJnsAutomaticLogin', false)) {
+    class_alias('zcObserverZenxAutomaticLogin', 'zcObserverJnsAutomaticLogin');
 }

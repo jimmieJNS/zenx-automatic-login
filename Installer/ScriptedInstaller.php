@@ -23,11 +23,91 @@ class ScriptedInstaller extends ScriptedInstallBase
         ];
     }
 
-    protected function executeInstall()
+    /**
+     * v1.0.1 rename migration. Releases up to v1.0.0 shipped under
+     * the legacy plugin folder/identity named in $legacy below;
+     * v1.0.1 ships as ZenxAutomaticLogin with zenx_* names throughout.
+     * Configuration keys and zenx_ tables did not change, so all
+     * merchant settings and data carry over untouched. This moves
+     * the legacy plugin registration history and admin-profile
+     * access to the new names, removes the legacy registration and
+     * admin page, and rewrites stored set_function/use_function
+     * references that named legacy helpers. The legacy strings in
+     * this one method are kept solely to find and migrate them.
+     * After installing v1.0.1 the old plugin folder can be
+     * deleted.
+     */
+    private function migrateRenamedPlugin(): void
     {
         global $db;
-        require_once dirname(__DIR__) . '/catalog/includes/classes/JnsAutomaticLoginManager.php';
-        JnsAutomaticLoginManager::ensureSchema();
+        $legacy = [
+            'unique_key' => 'JnsAutomaticLogin',
+            'page_keys' => ['configJnsAutomaticLogin' => 'configZenxAutomaticLogin'],
+            'stored_refs' => ['jns_automatic_login' => 'zenx_automatic_login', 'JnsAutomaticLogin' => 'ZenxAutomaticLogin'],
+        ];
+        $prefix = defined('DB_PREFIX') ? (string)DB_PREFIX : '';
+        $tableExists = static function (string $table) use ($db): bool {
+            $check = $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $table) . "'");
+            return !$check->EOF;
+        };
+        $versionsTable = $prefix . 'plugin_control_versions';
+        if ($tableExists($versionsTable)) {
+            $db->Execute("UPDATE `" . $versionsTable . "` SET unique_key = 'ZenxAutomaticLogin'"
+                . " WHERE unique_key = '" . zen_db_input($legacy['unique_key']) . "'");
+        }
+        $pluginTable = defined('TABLE_PLUGIN_CONTROL')
+            ? TABLE_PLUGIN_CONTROL
+            : $prefix . 'plugin_control';
+        if ($tableExists($pluginTable)) {
+            $db->Execute("DELETE FROM `" . $pluginTable . "` WHERE unique_key = '"
+                . zen_db_input($legacy['unique_key']) . "'");
+        }
+        $profilesTable = defined('TABLE_ADMIN_PAGES_TO_PROFILES')
+            ? TABLE_ADMIN_PAGES_TO_PROFILES
+            : $prefix . 'admin_pages_to_profiles';
+        if ($tableExists($profilesTable)) {
+            foreach ($legacy['page_keys'] as $oldKey => $newKey) {
+                $db->Execute("INSERT IGNORE INTO `" . $profilesTable . "` (profile_id, page_key)"
+                    . " SELECT profile_id, '" . zen_db_input($newKey) . "' FROM `" . $profilesTable . "`"
+                    . " WHERE page_key = '" . zen_db_input($oldKey) . "'");
+                $db->Execute("DELETE FROM `" . $profilesTable . "` WHERE page_key = '"
+                    . zen_db_input($oldKey) . "'");
+            }
+        }
+        if (function_exists('zen_deregister_admin_pages')) {
+            zen_deregister_admin_pages(array_keys($legacy['page_keys']));
+        }
+        $configTable = defined('TABLE_CONFIGURATION')
+            ? TABLE_CONFIGURATION
+            : $prefix . 'configuration';
+        if ($tableExists($configTable) && !empty($legacy['stored_refs'])) {
+            $where = [];
+            foreach (array_keys($legacy['stored_refs']) as $oldRef) {
+                $where[] = "INSTR(set_function, '" . zen_db_input($oldRef) . "') > 0";
+                $where[] = "INSTR(use_function, '" . zen_db_input($oldRef) . "') > 0";
+            }
+            $rows = $db->Execute("SELECT configuration_id, set_function, use_function FROM `"
+                . $configTable . "` WHERE " . implode(' OR ', $where));
+            while (!$rows->EOF) {
+                $setFunction = str_replace(array_keys($legacy['stored_refs']),
+                    array_values($legacy['stored_refs']), (string)($rows->fields['set_function'] ?? ''));
+                $useFunction = str_replace(array_keys($legacy['stored_refs']),
+                    array_values($legacy['stored_refs']), (string)($rows->fields['use_function'] ?? ''));
+                $db->Execute("UPDATE `" . $configTable . "` SET set_function = '"
+                    . zen_db_input($setFunction) . "', use_function = '"
+                    . zen_db_input($useFunction) . "' WHERE configuration_id = "
+                    . (int)$rows->fields['configuration_id']);
+                $rows->MoveNext();
+            }
+        }
+    }
+
+    protected function executeInstall()
+    {
+        $this->migrateRenamedPlugin();
+        global $db;
+        require_once dirname(__DIR__) . '/catalog/includes/classes/ZenxAutomaticLoginManager.php';
+        ZenxAutomaticLoginManager::ensureSchema();
 
         // Resolve the configuration group by title so a group id already
         // used by another plugin on a vanilla store is never hijacked.
@@ -54,16 +134,17 @@ class ScriptedInstaller extends ScriptedInstallBase
                 'sort_order' => $sort++,
             ]);
         }
-        zen_deregister_admin_pages(['configJnsAutomaticLogin']);
-        zen_register_admin_page('configJnsAutomaticLogin', 'BOX_CONFIGURATION_JNS_AUTOMATIC_LOGIN',
-            'FILENAME_JNS_AUTOMATIC_LOGIN', '', 'configuration', 'Y', 91);
+        zen_deregister_admin_pages(['configZenxAutomaticLogin']);
+        zen_register_admin_page('configZenxAutomaticLogin', 'BOX_CONFIGURATION_ZENX_AUTOMATIC_LOGIN',
+            'FILENAME_ZENX_AUTOMATIC_LOGIN', '', 'configuration', 'Y', 91);
         $db->Execute("INSERT IGNORE INTO " . TABLE_ADMIN_PAGES_TO_PROFILES
-            . " (profile_id, page_key) VALUES (1, 'configJnsAutomaticLogin')");
+            . " (profile_id, page_key) VALUES (1, 'configZenxAutomaticLogin')");
         parent::executeInstall();
     }
 
     protected function executeUpgrade($oldVersion)
     {
+        $this->migrateRenamedPlugin();
         $this->executeInstall();
         parent::executeUpgrade($oldVersion);
     }
@@ -72,7 +153,7 @@ class ScriptedInstaller extends ScriptedInstallBase
     {
         // Token table kept on uninstall (see README purge SQL); settings and
         // the admin menu entry are removed.
-        zen_deregister_admin_pages(['configJnsAutomaticLogin']);
+        zen_deregister_admin_pages(['configZenxAutomaticLogin']);
         $this->deleteConfigurationKeys(array_keys(self::settingDefs()));
         parent::executeUninstall();
     }
