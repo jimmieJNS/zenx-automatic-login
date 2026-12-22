@@ -111,6 +111,28 @@ body.zenx-admin-skin.zenx-dark .zenx-autologin-admin .form-control{background:#2
 .zenx-autologin-admin .toolbar{margin:0 0 12px}
 .zenx-autologin-admin .toolbar form{display:inline-block;margin-right:6px}
 .zenx-autologin-admin .empty{padding:18px 4px;opacity:.8}
+.zxmg-help{border:1px solid #dbe3ec;border-radius:12px;background:#fff;color:#1c2733;padding:12px 16px;margin:14px 0}
+.zxmg-help>summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none}
+.zxmg-help>summary::-webkit-details-marker{display:none}
+.zxmg-help>summary:before{content:"\25B8 ";color:#2b6cb0}
+.zxmg-help[open]>summary:before{content:"\25BE "}
+.zxmg-help div{margin-top:8px}
+.zxmg-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e8eef5;color:#1b3a5c;font-size:12px;font-weight:700;white-space:nowrap}
+.zxmg-badge.good{background:#dff2e2;color:#14532d}
+.zxmg-badge.warn{background:#fdf0d3;color:#713f12}
+.zxmg-badge.bad{background:#fbe0e0;color:#7f1d1d}
+.zxmg-badge.muted{background:#e5e7eb;color:#374151}
+.zxmg-savebar{position:sticky;bottom:0;z-index:25;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #dbe3ec;border-radius:12px;padding:13px 16px;margin-top:16px;box-shadow:0 -2px 10px rgba(0,0,0,.08);color:#1c2733}
+.zxmg-unsaved{display:none;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:5px 13px}
+.zxmg-unsaved.on{display:inline-block}
+body.zenx-admin-skin.zenx-dark .zxmg-help{background:#1e242e;border-color:#39434f;color:#e2e8f0}
+body.zenx-admin-skin.zenx-dark .zxmg-badge{background:#31435a;color:#d6e7f8}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.good{background:#1d4028;color:#b7e4c7}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.warn{background:#4a3a17;color:#f5dfae}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.bad{background:#4a2222;color:#f3c2c2}
+body.zenx-admin-skin.zenx-dark .zxmg-badge.muted{background:#374151;color:#e5e7eb}
+body.zenx-admin-skin.zenx-dark .zxmg-savebar{background:#232b36;border-color:#39434f;color:#e2e8f0}
+body.zenx-admin-skin.zenx-dark .zxmg-unsaved{color:#fde68a;background:#4a3a17}
 </style>
 </head>
 <body>
@@ -121,6 +143,10 @@ body.zenx-admin-skin.zenx-dark .zenx-autologin-admin .form-control{background:#2
 password hash. Tokens rotate on every automatic login, die on logoff,
 password change and expiry, and a replayed old token signs out all of that
 customer's devices.</p>
+<details class="zxmg-help"><summary>How It Works</summary><div>
+<p>Customers tick &ldquo;Remember me on this device&rdquo; at login (or create account, if enabled below) and are logged back in automatically on later visits, cart restored. They can sign out individual devices from My Account; you can sign out a device, a customer, or every device store-wide below.</p>
+<p>Changing a customer's password signs out all of their devices. To disable automatic login store-wide without uninstalling, turn <strong>Automatic login enabled</strong> off &mdash; existing cookies stop working immediately and tokens remain for when it is re-enabled. Test it: log in with the box checked, end the session, revisit (you should be logged in); log off and revisit (you should stay logged out).</p>
+</div></details>
 <div class="stats">
 <div class="stat"><strong><?php echo $deviceCount; ?></strong> active remembered device(s)</div>
 <div class="stat"><strong><?php echo $customerCount; ?></strong> customer(s)</div>
@@ -128,7 +154,7 @@ customer's devices.</p>
 </div>
 
 <div class="card"><h3>Settings</h3>
-<form method="post" action="<?php echo zen_href_link(FILENAME_ZENX_AUTOMATIC_LOGIN); ?>">
+<form method="post" data-zxmg-dirty action="<?php echo zen_href_link(FILENAME_ZENX_AUTOMATIC_LOGIN); ?>">
 <?php echo $tokenField; ?>
 <input type="hidden" name="zenx_al_action" value="settings">
 <div class="grid">
@@ -152,7 +178,7 @@ customer's devices.</p>
  value="<?php echo $e(ZenxAutomaticLoginManager::setting('ZENX_AUTOLOGIN_COOKIE_NAME')); ?>">
 </div>
 </div>
-<p style="margin-top:14px"><button type="submit" class="btn btn-primary">Save settings</button></p>
+<div class="zxmg-savebar"><button type="submit" class="btn btn-primary">Save settings</button><span class="zxmg-unsaved">Unsaved changes</span></div>
 </form></div>
 
 <div class="card"><h3>Remembered devices (<?php echo $deviceCount; ?>)</h3>
@@ -198,6 +224,16 @@ customer's devices.</p>
 <?php } ?>
 </div>
 </div>
+<script>
+(function(){var dirty=false;
+document.querySelectorAll('form[data-zxmg-dirty]').forEach(function(f){
+  function mark(){dirty=true;var u=f.querySelector('.zxmg-unsaved');if(u)u.classList.add('on');}
+  f.addEventListener('input',mark);f.addEventListener('change',mark);
+  f.addEventListener('submit',function(){dirty=false;});
+});
+window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue='';}});
+})();
+</script>
 <?php require DIR_WS_INCLUDES . 'footer.php'; ?>
 </body>
 </html>

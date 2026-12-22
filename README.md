@@ -1,5 +1,4 @@
-# zenX Automatic Login v1.0.1
-
+# zenX Automatic Login v1.0.2
 Secure "remember me" automatic login for Zen Cart 2.2.x. Encapsulated,
 no core edits, no template edits.
 
@@ -51,7 +50,7 @@ unchecked forgets that device.
 ## Install
 
 1. Copy `ZenxAutomaticLogin` into `zc_plugins/` so the plugin lives at
-   `zc_plugins/ZenxAutomaticLogin/v1.0.1/`.
+   `zc_plugins/ZenxAutomaticLogin/v1.0.2/`.
 2. Admin > Modules > Plugin Manager > install **zenX Automatic Login**.
 3. Configuration > zenX Automatic Login: confirm the settings (enabled,
    30 days by default).
@@ -97,3 +96,7 @@ GPL-2.0. Original zenX implementation.
 ## Upgrading from v1.0.0 or earlier (plugin renamed in v1.0.1)
 
 Copy the `ZenxAutomaticLogin` folder into `zc_plugins/`, then install **zenX Automatic Login** v1.0.1 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.1 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.
+
+## v1.0.2 (2026-12-21)
+
+admin layout cleanup — How It Works help, sticky save bar with unsaved-changes warning. Layout only — no settings, data or behavior changes.
