@@ -3,7 +3,7 @@
 ## Install
 
 1. Copy `ZenxAutomaticLogin` into `zc_plugins/` so the plugin lives at
-   `zc_plugins/ZenxAutomaticLogin/v1.0.2/`.
+   `zc_plugins/ZenxAutomaticLogin/v1.0.3/`.
 2. Admin > Modules > Plugin Manager > install **zenX Automatic Login**.
 3. Configuration > zenX Automatic Login: set enabled, remember-me days
    (default 30), whether the checkbox starts checked (default: no),
@@ -49,3 +49,7 @@ Copy the `ZenxAutomaticLogin` folder into `zc_plugins/`, then install **zenX Aut
 ## v1.0.2 (2026-12-21)
 
 admin layout cleanup — How It Works help, sticky save bar with unsaved-changes warning. Layout only — no settings, data or behavior changes.
+
+## Compatibility and changelog
+
+- **v1.0.3 (2026-12-23):** Zen Cart **2.0.0 through 2.2.3**, PHP 8.0 or later (Zen Cart 2.2.x itself requires PHP 8.2+). Installer compatibility for Zen Cart 2.0.0/2.0.1 (ScriptedInstallHelpers arrived in 2.0.1 and the configuration-group signature changed in 2.1.0). No settings, data or feature changes.

@@ -1,5 +1,5 @@
-# zenX Automatic Login v1.0.2
-Secure "remember me" automatic login for Zen Cart 2.2.x. Encapsulated,
+# zenX Automatic Login v1.0.3
+Secure "remember me" automatic login for Zen Cart 2.0.0 through 2.2.3. Encapsulated,
 no core edits, no template edits.
 
 When a customer logs in (or creates an account) they can check
@@ -50,7 +50,7 @@ unchecked forgets that device.
 ## Install
 
 1. Copy `ZenxAutomaticLogin` into `zc_plugins/` so the plugin lives at
-   `zc_plugins/ZenxAutomaticLogin/v1.0.2/`.
+   `zc_plugins/ZenxAutomaticLogin/v1.0.3/`.
 2. Admin > Modules > Plugin Manager > install **zenX Automatic Login**.
 3. Configuration > zenX Automatic Login: confirm the settings (enabled,
    30 days by default).
@@ -58,7 +58,7 @@ unchecked forgets that device.
    only the session cookie), revisit the store — you should be logged in.
    Then log off and revisit — you should stay logged out.
 
-Requires Zen Cart 2.2.0–2.2.2, PHP 8.2+. HTTPS is strongly recommended
+Requires Zen Cart 2.0.0 through 2.2.3, PHP 8.0 or later (Zen Cart 2.2.x itself requires PHP 8.2+). HTTPS is strongly recommended
 (the cookie is marked `Secure` automatically on HTTPS stores).
 
 ## Upgrade
@@ -100,3 +100,7 @@ Copy the `ZenxAutomaticLogin` folder into `zc_plugins/`, then install **zenX Aut
 ## v1.0.2 (2026-12-21)
 
 admin layout cleanup — How It Works help, sticky save bar with unsaved-changes warning. Layout only — no settings, data or behavior changes.
+
+## Compatibility and changelog
+
+- **v1.0.3 (2026-12-23):** Zen Cart **2.0.0 through 2.2.3**, PHP 8.0 or later (Zen Cart 2.2.x itself requires PHP 8.2+). Installer compatibility for Zen Cart 2.0.0/2.0.1 (ScriptedInstallHelpers arrived in 2.0.1 and the configuration-group signature changed in 2.1.0). No settings, data or feature changes.
