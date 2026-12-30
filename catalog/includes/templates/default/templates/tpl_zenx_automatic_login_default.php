@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /** zenX Automatic Login customer page template. @license GPL-2.0 */
 $e = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 $tokenField = '<input type="hidden" name="securityToken" value="'

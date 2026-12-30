@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && PHP_SAPI !== 'cli') { die('Illegal Access'); }
 /**
  * zenX Automatic Login observer: remember-me checkbox injection, token
  * issue on password login / account creation, revoke on logoff.
